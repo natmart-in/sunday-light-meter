@@ -7,6 +7,7 @@
 import { OppleMeter, bluetoothSupport, processMeasurement, releasePermittedDevices, advertisingState, meterKey, sanitiseLuxFactor, LUX_FACTOR_MIN, LUX_FACTOR_MAX } from './meter.js';
 import { cctToCss, wavelengthToCss } from './colour.js';
 import { RISK_LABEL, FLICKER_KIND_LABEL, riskChartSvg } from './flicker.js';
+import { readingsToCsv, csvFilename, saveTextFile } from './export.js';
 
 const STORAGE = { log: 'slm.readings.v1', luxcal: 'slm.luxcal.v1' };
 const CAPTURE_SAMPLES = 8;
@@ -764,46 +765,15 @@ export function mount(root) {
     renderReadings();
   });
 
-  els.export.addEventListener('click', () => {
-    const cols = ['time', 'label', 'cct_k', 'lux', 'duv', 'tint', 'x', 'y', 'cri_ra', ...Array.from({ length: 14 }, (_, i) => `r${i + 1}`), 'eml', 'cs', 'flicker_detected', 'flicker_pct', 'flicker_index', 'flicker_hz', 'flicker_kind', 'flicker_risk', 'meter', 'lux_factor'];
-    const q = (s) => `"${String(s).replace(/"/g, '""')}"`;
-    const lines = [cols.join(',')];
-    for (const c of state.readings) {
-      lines.push(
-        [
-          new Date(c.ts).toISOString(),
-          q(c.label),
-          c.cct.toFixed(0),
-          c.lux.toFixed(1),
-          c.duv.toFixed(4),
-          Number.isFinite(c.tint) ? c.tint.toFixed(1) : '',
-          c.x.toFixed(4),
-          c.y.toFixed(4),
-          c.Ra === null ? '' : c.Ra.toFixed(1),
-          ...Array.from({ length: 14 }, (_, i) => (c.R ? c.R[i].toFixed(1) : '')),
-          c.eml === null || c.eml === undefined ? '' : c.eml.toFixed(0),
-          c.cs === null || c.cs === undefined ? '' : c.cs.toFixed(3),
-          c.flicker ? String(c.flicker.detected !== false) : '',
-          c.flicker && c.flicker.detected !== false ? c.flicker.modulationDepth.toFixed(2) : '',
-          c.flicker && c.flicker.detected !== false ? c.flicker.flickerIndex.toFixed(4) : '',
-          c.flicker && c.flicker.detected !== false && c.flicker.frequency > 0 ? c.flicker.frequency.toFixed(0) : '',
-          c.flicker ? c.flicker.kind || '' : '',
-          c.flicker ? c.flicker.risk : '',
-          c.model,
-          (c.luxFactor ?? 1).toFixed(4),
-        ].join(','),
-      );
+  els.export.addEventListener('click', async () => {
+    try {
+      const how = await saveTextFile({ text: readingsToCsv(state.readings), filename: csvFilename() });
+      diag(`csv export: ${how}`);
+      if (how === 'copied') toast('CSV copied. Paste it into Notes or a spreadsheet.');
+    } catch (err) {
+      diag(`csv export failed: ${err.message}`, 'warn');
+      toast('Could not export the CSV in this browser.', true);
     }
-    const blob = new Blob([lines.join('\n')], { type: 'text/csv' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `light-meter-${new Date().toISOString().slice(0, 10)}.csv`;
-    document.body.appendChild(a);
-    a.click();
-    setTimeout(() => {
-      URL.revokeObjectURL(a.href);
-      a.remove();
-    }, 0);
   });
 
   function renderReadings() {
