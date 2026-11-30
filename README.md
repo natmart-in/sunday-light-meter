@@ -11,7 +11,7 @@ Built by [Sunday Light](https://sundaylight.cc). Not affiliated with Opple. MIT 
 1. Chrome or Edge (desktop or Android). Safari and Firefox lack Web Bluetooth; on iPhone/iPad use [Bluefy](https://apps.apple.com/app/bluefy-web-ble-browser/id1492822055).
 2. Wake the meter and close the Opple app - the meter accepts one connection at a time.
 3. **Connect light meter** and pick it: a Light Master 4 appears as `SigMesh`, a Light Master 3 as `LightMaster`.
-4. **Log reading** averages eight samples and keeps the result; **Download CSV** exports everything including R1-R14.
+4. **Log reading** averages eight samples and keeps the result; **Download CSV** exports everything including R1-R14. On iPhone and iPad it opens the share menu so you can save the file or send it to another app.
 
 | Reading | Meaning |
 | --- | --- |
